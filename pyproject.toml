@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "general-binary"
+version = "0.1.0"
+description = "Packed bit strings of two-level sites: one layout, one set of operations, and shared test vectors."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Maksymilian Kliczkowski" }]
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+jax = ["jax>=0.7"]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["python"]

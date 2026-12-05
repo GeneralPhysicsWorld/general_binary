@@ -22,6 +22,8 @@ Example. For $N=3$ and $b=(1,0,1)$ the row is one word with value $5$.
 ## Row operations
 
 - `pack`: bits $b$ (values 0 and 1, site 0 first) to the row. `unpack`: the inverse.
+- `from_strings`: a bit string such as `0110`, site 0 first, to the row. `to_strings`: the inverse. The string is the reverse of the binary numeral of the code.
+- `from_ints`: the code $c(b)$ to the row. `to_ints`: the inverse. For $N\le64$ a code is one unsigned 64-bit word. For $N>64$ it is an integer of arbitrary size.
 - `check_packed(row, N)`: raises when the row does not have $W$ words of type `uint64`, or when a bit at position $N$ or above is set.
 - `parity_and(a, m)`: $|a\wedge m|\bmod2$, where $|\cdot|$ counts the set bits of all words of a row.
 - `argsort_rows`: the stable order of rows by their codes.
@@ -60,7 +62,7 @@ Grammar of `vectors/cases.txt`:
 | `popcount` | word, count |
 | `parity` | word, 0 or 1 |
 | `low_mask` | $n$, word |
-| `pack` | $N$, bits, row (the same line checks `unpack`) |
+| `pack` | $N$, bits, row (the same line checks `unpack`, `from_strings`, `to_strings`, `from_ints` and `to_ints`) |
 | `parity_and` | $N$, row $a$, row $m$, 0 or 1 |
 | `less` | $N$, row $a$, row $b$, 1 when $c(a)<c(b)$ and 0 otherwise |
 | `search` | $N$, $K$, the $K$ sorted rows ($KW$ words), row $q$, index or $-1$ |

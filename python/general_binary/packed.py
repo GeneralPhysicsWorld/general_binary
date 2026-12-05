@@ -4,7 +4,8 @@ Packed rows: configurations of $N$ two-level sites stored in $W=\lceil N/64\rcei
 Site $q$ is bit $q\bmod64$ of word $\lfloor q/64\rfloor$, and the bits at and above $N$ are zero (``docs/spec.md``). Rows are ordered by
 their code $c(b)=\sum_qb_q2^q$, so word $W-1$ is compared first. ``pack``, ``unpack``, ``weight``, ``parity_and``, ``argsort_rows``,
 ``searchsorted_rows`` and ``search_rows`` take NumPy or JAX arrays and keep static shapes, so they run under ``jax.jit``. ``check_packed``
-and ``distinct_rows`` read the values and run on the host.
+and ``distinct_rows`` read the values and run on the host. ``from_ints`` and ``to_ints`` convert codes, and ``from_strings`` and
+``to_strings`` convert bit strings. Codes of one word run under ``jax.jit``. Longer codes and bit strings run on the host.
 
 -----------------------------------------------
 Author          : Maks Kliczkowski
@@ -77,6 +78,85 @@ def unpack(rows, n_sites: int):
     shifts      = xp.arange(WORD_BITS, dtype=xp.uint64)
     bits        = (rows[..., :, None] >> shifts) & xp.uint64(1)
     return bits.reshape(*rows.shape[:-1], words * WORD_BITS)[..., :n_sites].astype(xp.uint8)
+
+
+def from_ints(codes, n_sites: int):
+    r"""
+    Rows of the codes $c(b)=\sum_qb_q2^q$.
+
+    For $N\le64$ the codes are integers of any shape, NumPy or JAX, and the rows are the same words with a last axis of length 1, so no
+    value is copied for ``uint64`` input. For $N>64$ the codes are Python integers, one or a nested sequence, converted on the host. A
+    NumPy or Python input is checked with ``check_packed``. A JAX input is not.
+
+    Returns
+    -------
+    array of uint64, shape (..., W)
+    """
+    words = n_words(n_sites)
+    if words == 1:
+        xp      = array_namespace(codes)
+        rows    = xp.asarray(codes, dtype=xp.uint64)[..., None]
+    else:
+        codes   = np.asarray(codes, dtype=object)
+        rows    = np.empty(codes.shape + (words,), dtype=np.uint64)
+        for word in range(words):
+            rows[..., word] = (codes >> (WORD_BITS * word)) & ((1 << WORD_BITS) - 1)
+        xp      = np
+    if xp is np:
+        check_packed(rows, n_sites)
+    return rows
+
+
+def to_ints(rows):
+    """
+    Codes of rows (..., W), the inverse of ``from_ints``.
+
+    One word gives an array of ``uint64`` of shape (...), NumPy or JAX. More words give Python integers in a NumPy array of objects,
+    computed on the host.
+    """
+    if rows.shape[-1] == 1:
+        return rows[..., 0]
+    rows    = np.asarray(rows)
+    codes   = np.zeros(rows.shape[:-1], dtype=object)
+    for word in range(rows.shape[-1]):
+        codes = codes + (rows[..., word].astype(object) << (WORD_BITS * word))
+    return codes
+
+
+def from_strings(strings):
+    """
+    Rows of bit strings such as ``"0110"``, site 0 first, as ``pack`` reads bits. It runs on the host.
+
+    Parameters
+    ----------
+    strings : str or nested sequence of str
+        Strings of one length $N$, made of ``0`` and ``1``.
+
+    Returns
+    -------
+    numpy.ndarray of uint64, shape (..., W)
+    """
+    strings = np.asarray(strings)
+    if strings.dtype.kind != "U":
+        raise TypeError(f"bit strings must be str, got {strings.dtype}")
+    lengths = np.char.str_len(strings)
+    n_sites = int(lengths.max(initial=0))
+    if n_sites == 0 or np.any(lengths != n_sites):
+        raise ValueError("bit strings must be non-empty and of one length")
+    # UTF-32 code points of the characters, one per site.
+    points  = np.frombuffer(strings.astype(f"<U{n_sites}").tobytes(), dtype=np.uint32).reshape(*strings.shape, n_sites)
+    bits    = points.astype(np.int64) - ord("0")
+    if np.any((bits != 0) & (bits != 1)):
+        raise ValueError("bit strings must contain only 0 and 1")
+    return pack(bits.astype(np.uint8))
+
+
+def to_strings(rows, n_sites: int):
+    """Bit strings of rows (..., W), site 0 first: a ``str`` for one row, a NumPy array of ``str`` of shape (...) otherwise. Host side."""
+    bits    = np.asarray(unpack(np.asarray(rows), n_sites))
+    points  = (bits.astype(np.uint32) + ord("0")).copy(order="C")
+    strings = points.view(f"<U{n_sites}").reshape(bits.shape[:-1])
+    return str(strings) if strings.ndim == 0 else strings
 
 
 def check_packed(rows, n_sites: int) -> None:

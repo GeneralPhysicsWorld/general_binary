@@ -10,7 +10,8 @@ File            : general_binary/__init__.py
 -----------------------------------------------
 """
 
-from .packed        import argsort_rows, check_packed, distinct_rows, n_words, pack, parity_and, search_rows, searchsorted_rows, unpack, weight
+from .packed        import (argsort_rows, check_packed, distinct_rows, from_ints, from_strings, n_words, pack, parity_and, search_rows,
+                            searchsorted_rows, to_ints, to_strings, unpack, weight)
 from .pauli         import multiply
 from .words         import WORD_BITS, array_namespace, low_mask, parity, popcount
 
@@ -20,6 +21,8 @@ __all__ = [
     "array_namespace",
     "check_packed",
     "distinct_rows",
+    "from_ints",
+    "from_strings",
     "low_mask",
     "multiply",
     "n_words",
@@ -29,6 +32,8 @@ __all__ = [
     "popcount",
     "search_rows",
     "searchsorted_rows",
+    "to_ints",
+    "to_strings",
     "unpack",
     "weight",
 ]

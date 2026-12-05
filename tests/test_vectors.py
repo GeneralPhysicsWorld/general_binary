@@ -43,9 +43,15 @@ def _check(case: list[list[str]], xp) -> bool:
         return int(gb.low_mask(int(case[1][0]))) == int(case[2][0], 16)
     n_sites = int(case[1][0])
     if op == "pack":
-        bits = xp.asarray(np.array([int(bit) for bit in case[2][0]], dtype=np.uint8))
-        row  = _row(case[3], xp)
-        return bool(np.array_equal(gb.pack(bits), row)) and bool(np.array_equal(gb.unpack(row, n_sites), bits))
+        bits    = xp.asarray(np.array([int(bit) for bit in case[2][0]], dtype=np.uint8))
+        row     = _row(case[3], xp)
+        code    = sum(int(token, 16) << (64 * word) for word, token in enumerate(case[3]))
+        packed  = bool(np.array_equal(gb.pack(bits), row)) and bool(np.array_equal(gb.unpack(row, n_sites), bits))
+        # Codes of one word are NumPy or JAX arrays; longer codes are Python integers on the host.
+        ints    = xp.asarray(np.uint64(code)) if len(case[3]) == 1 else code
+        coded   = bool(np.array_equal(gb.from_ints(ints, n_sites), row)) and int(gb.to_ints(row)) == code
+        strings = np.array_equal(gb.from_strings(case[2][0]), np.asarray(row)) and gb.to_strings(row, n_sites) == case[2][0]
+        return packed and coded and strings
     if op == "parity_and":
         return int(gb.parity_and(_row(case[2], xp), _row(case[3], xp))) == int(case[4][0])
     if op == "less":

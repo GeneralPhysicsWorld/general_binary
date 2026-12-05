@@ -2,7 +2,7 @@
 
 Packed bit strings of two-level sites (spins, occupied orbitals, qubits): one memory layout, one set of operations, and test vectors that fix the expected result of every operation. The layout and the meaning of each operation are in [docs/spec.md](docs/spec.md). Every implementation reproduces [vectors/cases.txt](vectors/cases.txt).
 
-The Python implementation works on NumPy and JAX arrays with the same code. Functions with static shapes run under `jax.jit`.
+The Python implementation works on NumPy and JAX arrays with the same code. Functions with static shapes run under `jax.jit`. The C++20 header `cpp/include/general_binary/packed.hpp` holds the same layout and operations, with the word count as a template parameter.
 
 ## Install
 
@@ -43,6 +43,9 @@ gb.search_rows(table, gb.pack(np.array([[0, 1, 1]], dtype=np.uint8)))   # [1]
 
 ```bash
 python -m pytest -q
+cmake -S . -B build && cmake --build build && ctest --test-dir build     # C++ header against the vectors
 ```
+
+A C++ project links the INTERFACE target `general_binary::general_binary` after `add_subdirectory`.
 
 `python -m general_binary.vectors` rewrites `vectors/cases.txt` from Python integer arithmetic, independent of the library.
